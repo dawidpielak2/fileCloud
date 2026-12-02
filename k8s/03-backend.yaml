@@ -35,6 +35,13 @@ spec:
               value: "http://localhost/realms/file-cloud,http://localhost:8080/realms/file-cloud"
             - name: FRONTEND_URL
               value: "http://localhost"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
 ---
 apiVersion: v1
 kind: Service
