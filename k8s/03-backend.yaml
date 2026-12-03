@@ -19,6 +19,13 @@ spec:
         - name: backend
           image: filecloud-backend:latest
           imagePullPolicy: IfNotPresent
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           ports:
             - containerPort: 5000
           env:
@@ -45,6 +52,18 @@ spec:
           volumeMounts:
             - name: uploads-storage
               mountPath: /app/uploads
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
       volumes:
         - name: uploads-storage
           persistentVolumeClaim:

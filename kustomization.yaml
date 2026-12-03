@@ -11,6 +11,7 @@ resources:
   - k8s/05-keycloak.yaml
   - k8s/06-frontend.yaml
   - k8s/07-ingress.yaml
+  - k8s/08-network-policy.yaml
 
 configMapGenerator:
   - name: keycloak-realm

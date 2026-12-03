@@ -18,6 +18,11 @@ spec:
       containers:
         - name: keycloak
           image: quay.io/keycloak/keycloak:latest
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           args:
             - "start-dev"
             - "--import-realm"
@@ -59,6 +64,19 @@ spec:
             limits:
               cpu: "1000m"
               memory: "1Gi"
+          startupProbe:
+            tcpSocket:
+              port: 8080
+            failureThreshold: 30
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: 8080
+            periodSeconds: 20
+          readinessProbe:
+            tcpSocket:
+              port: 8080
+            periodSeconds: 10
       volumes:
         - name: realm-config
           configMap:
