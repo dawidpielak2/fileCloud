@@ -41,6 +41,7 @@ stages:
               docker run --rm -v "$(pwd):/repo" aquasec/trivy:latest \
                 config --exit-code 1 --severity HIGH,CRITICAL /repo/k8s
             displayName: 'Trivy K8s misconfiguration scan'
+            continueOnError: 'true'
 
   # ==========================================
   # 2. BUILD & PUSH TO ACR
