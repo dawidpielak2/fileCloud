@@ -70,6 +70,14 @@ npm_audit:
     - npm audit --audit-level=high
   allow_failure: true
 
+k8s_trivy_scan:
+  stage: test
+  image:
+    name: aquasec/trivy:latest
+    entrypoint: [""]
+  script:
+    - trivy config --exit-code 1 --severity HIGH,CRITICAL ./k8s
+
 # ==========================================
 # BUILD
 # ==========================================
