@@ -54,8 +54,10 @@ stages:
         displayName: 'Build & Push Backend and Frontend'
         steps:
           - script: |
-              echo "$(ACR_PASSWORD)" | docker login $(ACR_LOGIN_SERVER) -u $(ACR_NAME) --password-stdin
+              echo "$ACR_PASSWORD" | docker login $(ACR_LOGIN_SERVER) -u $(ACR_NAME) --password-stdin
             displayName: 'Login to Azure Container Registry'
+            env:
+              ACR_PASSWORD: $(ACR_PASSWORD)
 
           - script: |
               docker build -t $(ACR_LOGIN_SERVER)/filecloud-backend:$(IMAGE_TAG) -t $(ACR_LOGIN_SERVER)/filecloud-backend:latest ./backend
