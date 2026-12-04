@@ -10,6 +10,7 @@ pool:
 variables:
   ACR_NAME: acrfileclouddawid
   ACR_LOGIN_SERVER: acrfileclouddawid.azurecr.io
+  K8S_NAMESPACE: file-cloud
   IMAGE_TAG: $(Build.BuildId)
 
 stages:
@@ -66,3 +67,21 @@ stages:
               docker push $(ACR_LOGIN_SERVER)/filecloud-frontend:$(IMAGE_TAG)
               docker push $(ACR_LOGIN_SERVER)/filecloud-frontend:latest
             displayName: 'Build & Push Frontend'
+
+  # ==========================================
+  # 3. DEPLOY TO K3D
+  # ==========================================
+  - stage: Deploy
+    displayName: 'Deploy to Local k3d'
+    dependsOn: BuildAndPush
+    jobs:
+      - job: DeployK3d
+        displayName: 'Apply Kustomize & Rollout'
+        steps:
+          - script: |
+              kubectl apply -k .
+              kubectl set image deployment/backend backend=$(ACR_LOGIN_SERVER)/filecloud-backend:$(IMAGE_TAG) -n $(K8S_NAMESPACE)
+              kubectl set image deployment/frontend frontend=$(ACR_LOGIN_SERVER)/filecloud-frontend:$(IMAGE_TAG) -n $(K8S_NAMESPACE)
+              kubectl rollout status deployment/backend -n $(K8S_NAMESPACE) --timeout=120s
+              kubectl rollout status deployment/frontend -n $(K8S_NAMESPACE) --timeout=120s
+            displayName: 'Deploy to k3d and verify rollout'
