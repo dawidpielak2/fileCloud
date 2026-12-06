@@ -42,7 +42,7 @@
 4. [Container & Host Security Hardening (Docker)](#4-container--host-security-hardening-docker)
 5. [Identity & Access Management (IAM)](#5-identity--access-management-iam)
 6. [Application Security & Defensive Controls (AppSec)](#6-application-security--defensive-controls-appsec)
-7. [Key Architectural Decisions](#7-key-architectural-decisions)
+7. [Key Architectural Decisions](#7-key-architectural-decisions)s(readme): document dual CI/CD and hybrid ACR + k3d architecture"
 8. [Known Limitations & Production Threat Model](#8-known-limitations--production-threat-model)
 9. [Cloud-Native & Kubernetes Security Roadmap](#9-cloud-native--kubernetes-security-roadmap)
 10. [Quickstart & Verification](#10-quickstart--verification)
