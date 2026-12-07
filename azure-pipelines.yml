@@ -79,6 +79,14 @@ stages:
             displayName: 'Build & Push Frontend'
 
           - script: |
+              docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest \
+                image --severity HIGH,CRITICAL --exit-code 1 $(ACR_LOGIN_SERVER)/filecloud-backend:$(IMAGE_TAG)
+              docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest \
+                image --severity HIGH,CRITICAL --exit-code 1 $(ACR_LOGIN_SERVER)/filecloud-frontend:$(IMAGE_TAG)
+            displayName: 'Trivy container image scan'
+            continueOnError: 'true'
+
+          - script: |
               docker image prune -f
             displayName: 'Prune dangling Docker images'
             condition: always()
