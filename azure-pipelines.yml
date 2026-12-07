@@ -80,7 +80,14 @@ stages:
       - job: DeployK3d
         displayName: 'Apply Kustomize & Rollout'
         steps:
+          - task: DownloadSecureFile@1
+            name: k8sSecrets
+            displayName: 'Download 01-secrets.yaml'
+            inputs:
+              secureFile: '01-secrets.yaml'
+
           - script: |
+              cp "$(k8sSecrets.secureFilePath)" k8s/01-secrets.yaml
               kubectl apply -k .
               kubectl set image deployment/backend backend=$(ACR_LOGIN_SERVER)/filecloud-backend:$(IMAGE_TAG) -n $(K8S_NAMESPACE)
               kubectl set image deployment/frontend frontend=$(ACR_LOGIN_SERVER)/filecloud-frontend:$(IMAGE_TAG) -n $(K8S_NAMESPACE)
