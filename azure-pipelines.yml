@@ -1,0 +1,117 @@
+trigger:
+  branches:
+    include:
+      - main
+      - ci/azure-devops
+
+pool:
+  name: local-k3d-pool
+
+variables:
+  ACR_NAME: acrfileclouddawid
+  ACR_LOGIN_SERVER: acrfileclouddawid.azurecr.io
+  K8S_NAMESPACE: file-cloud
+  IMAGE_TAG: $(Build.BuildId)
+
+stages:
+  # ==========================================
+  # 1. TEST & SECURITY SCANS
+  # ==========================================
+  - stage: Test
+    displayName: 'Test & Security Scans'
+    jobs:
+      - job: BackendTests
+        displayName: 'Backend Lint & Unit Tests'
+        steps:
+          - script: |
+              docker run --rm -u $(id -u):$(id -g) -v "$(pwd)/backend:/app" -w /app node:20-alpine \
+                sh -c "npm install --cache /tmp/.npm && npm run lint && npm run test:unit"
+            displayName: 'Run npm lint and unit tests'
+
+          - task: PublishTestResults@2
+            displayName: 'Publish JUnit Test Results'
+            condition: always()
+            inputs:
+              testResultsFormat: 'JUnit'
+              testResultsFiles: 'backend/test-report.xml'
+              testRunTitle: 'Backend Unit Tests'
+
+      - job: SecurityScans
+        displayName: 'Gitleaks & Trivy K8s Scan'
+        steps:
+          - script: |
+              docker run --rm -v "$(pwd):/repo" zricethezav/gitleaks:v8.18.2 \
+                detect --source=/repo --report-path=/repo/gitleaks-report.json --verbose
+            displayName: 'Gitleaks secret scan'
+            continueOnError: 'true'
+
+          - script: |
+              docker run --rm -v "$(pwd):/repo" aquasec/trivy:latest \
+                config --exit-code 1 --severity HIGH,CRITICAL /repo/k8s
+            displayName: 'Trivy K8s misconfiguration scan'
+            continueOnError: 'true'
+
+  # ==========================================
+  # 2. BUILD & PUSH TO ACR
+  # ==========================================
+  - stage: BuildAndPush
+    displayName: 'Build & Push to ACR'
+    dependsOn: Test
+    jobs:
+      - job: DockerBuildPush
+        displayName: 'Build & Push Backend and Frontend'
+        steps:
+          - task: Docker@2
+            displayName: 'Login to Azure Container Registry'
+            inputs:
+              command: login
+              containerRegistry: acrfileclouddawid
+          - script: |
+              docker build -t $(ACR_LOGIN_SERVER)/filecloud-backend:$(IMAGE_TAG) -t $(ACR_LOGIN_SERVER)/filecloud-backend:latest ./backend
+              docker push $(ACR_LOGIN_SERVER)/filecloud-backend:$(IMAGE_TAG)
+              docker push $(ACR_LOGIN_SERVER)/filecloud-backend:latest
+            displayName: 'Build & Push Backend'
+
+          - script: |
+              docker build -t $(ACR_LOGIN_SERVER)/filecloud-frontend:$(IMAGE_TAG) -t $(ACR_LOGIN_SERVER)/filecloud-frontend:latest ./frontend
+              docker push $(ACR_LOGIN_SERVER)/filecloud-frontend:$(IMAGE_TAG)
+              docker push $(ACR_LOGIN_SERVER)/filecloud-frontend:latest
+            displayName: 'Build & Push Frontend'
+
+          - script: |
+              docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest \
+                image --severity HIGH,CRITICAL --exit-code 1 $(ACR_LOGIN_SERVER)/filecloud-backend:$(IMAGE_TAG)
+              docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest \
+                image --severity HIGH,CRITICAL --exit-code 1 $(ACR_LOGIN_SERVER)/filecloud-frontend:$(IMAGE_TAG)
+            displayName: 'Trivy container image scan'
+            continueOnError: 'true'
+
+          - script: |
+              docker image prune -f
+            displayName: 'Prune dangling Docker images'
+            condition: always()
+
+  # ==========================================
+  # 3. DEPLOY TO K3D
+  # ==========================================
+  - stage: Deploy
+    displayName: 'Deploy to Local k3d'
+    dependsOn: BuildAndPush
+    jobs:
+      - job: DeployK3d
+        displayName: 'Apply Kustomize & Rollout'
+        steps:
+          - task: DownloadSecureFile@1
+            name: k8sSecrets
+            displayName: 'Download 01-secrets.yaml'
+            inputs:
+              secureFile: '01-secrets.yaml'
+
+          - script: |
+              cp "$(k8sSecrets.secureFilePath)" k8s/01-secrets.yaml
+              kubectl apply -k .
+              kubectl set image deployment/backend backend=$(ACR_LOGIN_SERVER)/filecloud-backend:$(IMAGE_TAG) -n $(K8S_NAMESPACE)
+              kubectl set image deployment/frontend frontend=$(ACR_LOGIN_SERVER)/filecloud-frontend:$(IMAGE_TAG) -n $(K8S_NAMESPACE)
+              kubectl rollout status deployment/backend -n $(K8S_NAMESPACE) --timeout=120s
+              kubectl rollout status deployment/frontend -n $(K8S_NAMESPACE) --timeout=120s
+            displayName: 'Deploy to k3d and verify rollout'

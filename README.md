@@ -1,6 +1,8 @@
 # 🛡️ Secure File Cloud — DevSecOps & Cloud-Native Security Architecture
 
 [![GitLab CI/CD](https://img.shields.io/badge/GitLab_CI-Multi--Stage_DevSecOps-FC6D26?logo=gitlab&logoColor=white)](#3-devsecops-cicd-pipeline-automated-security-gates)
+[![Azure DevOps](https://img.shields.io/badge/Azure_DevOps-CI%2FCD_Pipeline-0078D7?logo=azuredevops&logoColor=white)](#3-devsecops-cicd-pipeline-automated-security-gates)
+[![Azure ACR](https://img.shields.io/badge/Azure-Container_Registry-0089D6?logo=microsoftazure&logoColor=white)](#3-devsecops-cicd-pipeline-automated-security-gates)
 [![OWASP ZAP](https://img.shields.io/badge/DAST-OWASP_ZAP_Authenticated-005EA2?logo=owasp&logoColor=white)](#5-dynamic-application-security-testing-dast--dast_scan)
 [![Gitleaks](https://img.shields.io/badge/Secret_Scanning-Gitleaks_v8-red)](#1-secret-leak-detection-gitleaks)
 [![Docker Security](https://img.shields.io/badge/Docker-Rootless_%26_CIS_Hardened-2496ED?logo=docker&logoColor=white)](#4-container--host-security-hardening-docker)
@@ -9,11 +11,11 @@
 
 ---
 
-> ### 📍 Architectural Phase & Cloud Hosting Notice
-> **Current State:** **Phase 1 — Hardened Baseline Architecture (Containerized Microservices)**  
-> This phase establishes a hardened local foundation: isolated Docker networks, non-root containers, centralized IAM, and automated shift-left CI/CD security gates.  
-> **Target Production State:** **Phase 2 — Kubernetes Cloud Deployment (Active Roadmap)**  
-> This baseline is engineered specifically to migrate into a **Cloud-Hosted Kubernetes Cluster (EKS / GKE / k3s)** with Zero-Trust Pod Security Standards and `NetworkPolicy` microsegmentation (tracked in [`K8S_MILESTONES.md`](file:///c:/Users/dawid/Desktop/portfo/file%20cloud/K8S_MILESTONES.md)).
+> ### 🏗️ Architecture & Cloud Hosting
+> **Dual CI/CD (GitLab CI & Azure DevOps) + Hybrid Cloud/Kubernetes (`ACR + k3d`)**  
+> This project implements equivalent, production-grade pipelines in both **GitLab CI** (`.gitlab-ci.yml`) and **Azure DevOps** (`azure-pipelines.yml`) to demonstrate cross-platform CI/CD versatility across different enterprise stacks.  
+> - **Cloud Registry & Orchestration:** **Azure Container Registry** stores private, hardened container images built and pushed by the CI/CD pipeline.  
+> - **Self-Hosted Compute (`WSL2 + k3d`):** A self-hosted agent on Ubuntu (WSL2) deploys to a local `k3d` Kubernetes cluster using `imagePullSecrets`. This hybrid design was deliberately chosen to maintain **$0 compute cost** and bypass Azure for Students regional restrictions on AKS, Azure Container Apps, and VMs—while executing real cloud-native CI/CD and private registry workflows.
 
 ---
 
@@ -23,12 +25,13 @@
 
 | Domain | Used Technologies | Real-World Implementation Highlight |
 | :--- | :--- | :--- |
-| **Shift-Left CI/CD** | GitLab CI, Gitleaks, npm audit, ESLint | Automated commit-history secret detection & dependency CVE audits blocking merges. |
+| **Shift-Left CI/CD** | GitLab CI, Azure DevOps, Gitleaks, Trivy, ESLint | Dual-platform CI/CD (`azure-pipelines.yml` & `.gitlab-ci.yml`) with automated secret, K8s config, and dependency gates. |
+| **Cloud & Registry** | Azure Container Registry (ACR), `k3d`, Kustomize | Private ACR image builds pushed from Azure DevOps and pulled into `k3d` via `imagePullSecrets` on a self-hosted agent. |
 | **Dynamic Testing (DAST)** | OWASP ZAP Baseline, curl| **Authenticated DAST:** Pipeline programmatically fetches Keycloak JWT Bearer tokens to scan protected endpoints. |
 | **Container Hardening** | Docker, Nginx Unprivileged, Alpine | **Rootless Execution:** Backend runs as `node:node`, Nginx runs unprivileged on port 8080. |
 | **Identity & Access (IAM)**| Keycloak, OAuth 2.0, OpenID Connect | **Stateless Verification:** Backend validates tokens asymmetrically via Keycloak's public JWKS endpoint (zero secrets stored). |
 | **Defensive AppSec** | Helmet, express-rate-limit, Postgres | HSTS/CSP headers, IP rate limiting against brute force, and 100% parameterized SQL queries (SQLi immune). |
-| **Cloud & K8s Roadmap (in future)** | Kubernetes, Pod Security, NetworkPolicy | Active migration to cloud-hosted K8s with rootless `securityContext` and database traffic microsegmentation. |
+| **Kubernetes & Network Security** | Kubernetes, Pod Security, NetworkPolicy | Hardened `k3d` deployment with rootless `securityContext`, health probes, and database traffic microsegmentation. |
 
 ---
 
@@ -39,7 +42,7 @@
 4. [Container & Host Security Hardening (Docker)](#4-container--host-security-hardening-docker)
 5. [Identity & Access Management (IAM)](#5-identity--access-management-iam)
 6. [Application Security & Defensive Controls (AppSec)](#6-application-security--defensive-controls-appsec)
-7. [Key Architectural Decisions](#7-key-architectural-decisions)
+7. [Key Architectural Decisions](#7-key-architectural-decisions)s(readme): document dual CI/CD and hybrid ACR + k3d architecture"
 8. [Known Limitations & Production Threat Model](#8-known-limitations--production-threat-model)
 9. [Cloud-Native & Kubernetes Security Roadmap](#9-cloud-native--kubernetes-security-roadmap)
 10. [Quickstart & Verification](#10-quickstart--verification)
