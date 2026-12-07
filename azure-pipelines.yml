@@ -28,6 +28,14 @@ stages:
                 sh -c "npm install --cache /tmp/.npm && npm run lint && npm run test:unit"
             displayName: 'Run npm lint and unit tests'
 
+          - task: PublishTestResults@2
+            displayName: 'Publish JUnit Test Results'
+            condition: always()
+            inputs:
+              testResultsFormat: 'JUnit'
+              testResultsFiles: 'backend/test-report.xml'
+              testRunTitle: 'Backend Unit Tests'
+
       - job: SecurityScans
         displayName: 'Gitleaks & Trivy K8s Scan'
         steps:
@@ -69,6 +77,11 @@ stages:
               docker push $(ACR_LOGIN_SERVER)/filecloud-frontend:$(IMAGE_TAG)
               docker push $(ACR_LOGIN_SERVER)/filecloud-frontend:latest
             displayName: 'Build & Push Frontend'
+
+          - script: |
+              docker image prune -f
+            displayName: 'Prune dangling Docker images'
+            condition: always()
 
   # ==========================================
   # 3. DEPLOY TO K3D
