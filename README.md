@@ -80,7 +80,13 @@ Rather than treating security as an afterthought, this repository is engineered 
 
 ## 3. DevSecOps CI/CD Pipeline (Automated Security Gates)
 
-The project leverages a multi-stage **GitLab CI/CD** pipeline (`.gitlab-ci.yml`) enforcing automated security testing before code reaches build and staging phases. Every box in the workflow corresponds 1:1 to an automated job in the pipeline:
+The project implements equivalent multi-stage CI/CD pipelines in both **GitLab CI/CD** (`.gitlab-ci.yml`) and **Azure DevOps** (`azure-pipelines.yml`), enforcing automated security testing before code reaches build and deployment phases:
+
+| Stage | GitLab CI (`.gitlab-ci.yml`) | Azure DevOps (`azure-pipelines.yml`) |
+| :--- | :--- | :--- |
+| **1. Test & Security** | `lint`, `test_unit`, `gitleaks`, `npm_audit`, `k8s_trivy_scan` | `BackendTests` (lint + Jest + JUnit publish), `SecurityScans` (Gitleaks + Trivy K8s) |
+| **2. Build & Push** | `build_backend` (Docker build & push to GitLab Registry) | `DockerBuildPush` (build & push `backend` + `frontend` to ACR, Trivy image scan, prune) |
+| **3. Integration / Deploy** | `run_integration_tests` (Compose) + `dast_scan` (OWASP ZAP) | `DeployK3d` (`kubectl apply -k .`, ACR image rollout & health verification on `k3d`) |
 
 ```mermaid
 flowchart LR
