@@ -15,11 +15,19 @@ spec:
       labels:
         app: keycloak
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: keycloak
-          image: quay.io/keycloak/keycloak:latest
+          image: quay.io/keycloak/keycloak:26.0
           securityContext:
             runAsNonRoot: true
+            readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
@@ -57,6 +65,10 @@ spec:
             - name: realm-config
               mountPath: /opt/keycloak/data/import/realm-export.json
               subPath: realm-export.json
+            - name: keycloak-tmp
+              mountPath: /tmp
+            - name: keycloak-data
+              mountPath: /opt/keycloak/data/tmp
           resources:
             requests:
               cpu: "250m"
@@ -81,6 +93,10 @@ spec:
         - name: realm-config
           configMap:
             name: keycloak-realm
+        - name: keycloak-tmp
+          emptyDir: {}
+        - name: keycloak-data
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
